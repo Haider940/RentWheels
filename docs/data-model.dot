@@ -1,0 +1,18 @@
+digraph DataModel {
+ graph [rankdir=LR,bgcolor="white",pad="0.3",nodesep="0.6"];
+ node [shape=record,style=filled,fillcolor="#f7f4eb",color="#a58a4b",fontname="DejaVu Sans",fontsize=11];
+ edge [fontname="DejaVu Sans",fontsize=9,color="#52604b"];
+ Profile [label="Profile|id / name / role"];
+ Vehicle [label="Vehicle|id / rate / category|km / serviceKm / serviceDate"];
+ Booking [label="Booking|id / userId / vehicleId|start / end / status|quote / payment / deposit"];
+ Driver [label="Driver profile|id / role = driver"];
+ Maintenance [label="Maintenance|vehicleId / interval|notes / completed"];
+ Handover [label="Pickup + Return|km / fuel / notes / time|late hours / penalty"];
+ Notification [label="Notification|userId / bookingId|message / created"];
+ Profile -> Booking [label=" 1 : many customer"];
+ Driver -> Booking [label=" optional assignment"];
+ Booking -> Vehicle [label=" many : 1"];
+ Vehicle -> Maintenance [label=" 1 : many"];
+ Booking -> Handover [label=" 0..1 each"];
+ Booking -> Notification [label=" events"];
+}
