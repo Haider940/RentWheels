@@ -1630,3 +1630,199 @@ th {
     display: flex;
   }
 }
+
+.fleet-tools,
+.ledger-filters,
+.fleet-filters,
+.service-identity,
+.earning > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.fleet-tools,
+.ledger-filters {
+  justify-content: space-between;
+  margin: 20px 0 26px;
+}
+.fleet-tools input {
+  max-width: 300px;
+}
+.fleet-filters {
+  gap: 6px;
+}
+.fleet-filters button,
+.health {
+  border: 1px solid #414937;
+  border-radius: 24px;
+  color: #c1c8b8;
+  background: #191e16;
+  padding: 10px 13px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.fleet-filters b {
+  margin-left: 5px;
+}
+.fleet-filters button[aria-pressed='true'] {
+  color: #101210;
+  background: var(--gold);
+}
+.health {
+  font-size: 11px;
+  padding: 5px 9px;
+  color: #b7d6ae;
+}
+.health.urgent,
+.form-error {
+  color: #ffae96;
+  background: #40251d;
+}
+.health.soon,
+.appointment {
+  color: #f0cf92;
+  background: #302918;
+}
+.service-meter.urgent span {
+  background: #fc9279;
+}
+.service-meter:not(.urgent, .soon) span {
+  background: #98bd82;
+}
+.fleet-card .small,
+.fleet-card .list-row small,
+.fleet-card > small {
+  font-size: 12px;
+  line-height: 1.5;
+}
+.fleet-card > small,
+.service-identity small,
+.interval small {
+  display: block;
+  color: #b2bbab;
+  line-height: 1.65;
+}
+.appointment,
+.interval,
+.service-identity,
+.form-error {
+  border-radius: 8px;
+  padding: 14px;
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.appointment {
+  margin-top: 12px;
+}
+.interval,
+.service-identity {
+  background: #101510;
+  border: 1px solid #373f31;
+}
+.service-identity .vehicle-photo {
+  width: 100px;
+  height: 64px;
+  border-radius: 5px;
+}
+.service-identity strong {
+  font-size: 16px;
+}
+.service-fields,
+.ledger-totals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.service-fields label,
+.form-grid.single > * {
+  min-width: 0;
+}
+.form-grid.single {
+  grid-template-columns: minmax(0, 1fr);
+}
+.interval label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--gold);
+  font-size: 14px;
+}
+.interval input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--gold);
+}
+.interval small {
+  font-size: 12px;
+  margin-top: 6px;
+}
+.ledger-filters {
+  align-items: end;
+}
+.ledger-filters label {
+  flex: 1;
+  min-width: 155px;
+}
+.ledger-totals {
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  margin-bottom: 24px;
+}
+.ledger-totals > div {
+  padding: 24px 18px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 8px;
+}
+.ledger-totals > div:first-child {
+  background: #293423;
+  border-color: #55644a;
+  color: #edcf94;
+}
+.ledger-totals strong {
+  display: block;
+  margin-top: 12px;
+  font-size: clamp(19px, 2vw, 27px);
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}
+.earning {
+  margin-top: 18px;
+  font-size: 14px;
+}
+.earning > div:first-child {
+  justify-content: space-between;
+}
+.earning .service-meter {
+  margin-top: 8px;
+}
+.earning .service-meter span {
+  background: var(--gold);
+}
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 4px;
+}
+@media (max-width: 600px) {
+  .service-fields {
+    grid-template-columns: 1fr;
+  }
+  .fleet-tools input {
+    max-width: none;
+  }
+  .ledger-totals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .ledger-totals > div {
+    padding: 16px 10px;
+  }
+  .ledger-filters label {
+    min-width: 100%;
+  }
+  .fleet-card .car-title {
+    flex-wrap: wrap;
+  }
+}

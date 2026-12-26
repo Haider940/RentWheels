@@ -98,6 +98,10 @@ test('pickup and return enforce lifecycle, odometer, fuel, late fee and deposit 
   b.end = new Date(Date.now() - 90 * 60000).toISOString();
   mutate(s, 'return', { id: b.id, km: v.km + 200, fuel: 50, notes: 'Clean' }, 'fleet_manager', 'f');
   assert.equal(b.returned.penalty, 2000);
+  const saved = JSON.parse(JSON.stringify(b.revenue));
+  assert.equal(saved.total, b.quote.total - b.quote.deposit + 2000);
+  v.rate += 999;
+  assert.deepEqual(b.revenue, saved);
   assert.equal(b.status, 'completed');
   assert.equal(b.deposit, 'refund_pending');
   mutate(s, 'deposit', { id: b.id, status: 'refunded' }, 'admin', 'a');
@@ -120,4 +124,33 @@ test('invalid date ranges and policy values fail validation', () => {
     () => mutate(s, 'policies', { ...s.policies, refundPercent: 150 }, 'admin', 'a'),
     /Invalid/,
   );
+});
+
+test('service closes only the chosen block and partial repairs preserve the interval', () => {
+  const s = seed(),
+    v = s.vehicles[0],
+    previous = v.serviceDate,
+    window = { vehicleId: v.id, start, end };
+  mutate(s, 'block', window, 'fleet_manager', 'f');
+  assert.throws(() => mutate(s, 'block', window, 'admin', 'a'), /overlap/);
+  const later = new Date(Date.parse(end) + 86400000).toISOString();
+  mutate(s, 'block', { ...window, start: end, end: later }, 'admin', 'a');
+  const service = {
+    vehicleId: v.id,
+    notes: 'Pads replaced',
+    category: 'Brakes',
+    cost: 3500,
+    km: v.km + 10,
+    reset: 'no',
+    blockId: s.maintenance[0].id,
+  };
+  assert.throws(() => mutate(s, 'service', { ...service, cost: -1 }, 'admin', 'a'), /cost/);
+  assert.throws(() => mutate(s, 'service', { ...service, km: v.km - 1 }, 'admin', 'a'), /odometer/);
+  mutate(s, 'service', service, 'fleet_manager', 'f');
+  assert.equal(v.serviceDate, previous);
+  assert.equal(s.maintenance[0].completed, true);
+  assert.equal(s.maintenance[1].completed, false);
+  assert.equal(s.maintenance[2].cost, 3500);
+  assert.equal(available(s, v, end, later), false);
+  assert.throws(() => mutate(s, 'service', service, 'admin', 'a'), /no longer open/);
 });

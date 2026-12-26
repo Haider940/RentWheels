@@ -1,0 +1,8 @@
+.env*
+apps/*/.env*
+apps/api/data
+apps/web/showcase
+node_modules
+docs
+test-results
+playwright-report

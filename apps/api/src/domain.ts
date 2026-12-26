@@ -37,6 +37,7 @@ export type Booking = {
   pickup?: any;
   returned?: any;
   refund?: number;
+  revenue?: { at: string; rental: number; lateFee: number; total: number; vehicleName: string };
 };
 export type State = {
   vehicles: Vehicle[];
@@ -297,6 +298,14 @@ export function mutate(s: State, action: string, p: any, role: Role, userId: str
         lateHours: late,
         penalty: late * s.policies.lateHourly,
       };
+      const rental = b.quote.total - b.quote.deposit;
+      b.revenue = {
+        at: b.returned.at,
+        rental,
+        lateFee: b.returned.penalty,
+        total: rental + b.returned.penalty,
+        vehicleName: v.name,
+      };
       b.status = 'completed';
       b.deposit = 'refund_pending';
       notify(
@@ -313,26 +322,89 @@ export function mutate(s: State, action: string, p: any, role: Role, userId: str
     const v = vehicle();
     if (s.bookings.some((b) => b.vehicleId === v.id && b.status === 'active'))
       throw Error('Return the active rental before logging service.');
-    v.serviceDate = new Date().toISOString();
-    v.serviceKm = v.km;
-    s.maintenance
-      .filter((m) => m.vehicleId === v.id && !m.completed)
-      .forEach((m) => (m.completed = true));
-    s.maintenance.push({
+    const km = Number(p.km ?? v.km),
+      cost = Number(p.cost ?? 0);
+    const notes = String(p.notes ?? '').trim(),
+      category = String(p.category ?? 'Routine service');
+    if (!notes || notes.length > 1000)
+      throw Error('Describe the work performed in 1–1,000 characters.');
+    if (!Number.isSafeInteger(km) || km < v.km || km > 9999999)
+      throw Error('Check the odometer reading.');
+    if (!Number.isSafeInteger(cost) || cost < 0 || cost > 100000000)
+      throw Error('Enter a valid service cost in whole rupees.');
+    if (
+      ![
+        'Routine service',
+        'Oil & filters',
+        'Brakes',
+        'Tyres',
+        'Inspection',
+        'Repair',
+        'Other',
+      ].includes(category)
+    )
+      throw Error('Choose a service type.');
+    if (p.lastService && p.lastService !== v.serviceDate)
+      throw Error('Service history changed. Refresh before recording another service.');
+    const block = s.maintenance.find(
+      (m) => m.id === p.blockId && m.vehicleId === v.id && !m.completed,
+    );
+    if (p.blockId && !block) throw Error('This appointment is no longer open.');
+    const at = new Date().toISOString();
+    if (block) Object.assign(block, { completed: true, completedAt: at });
+    v.km = km;
+    const reset = p.reset === undefined || p.reset === true || p.reset === 'yes';
+    if (reset) {
+      v.serviceDate = at;
+      v.serviceKm = km;
+    }
+    const entry = {
       id: crypto.randomUUID(),
       vehicleId: v.id,
       completed: true,
-      notes: String(p.notes || 'Scheduled service'),
-      km: v.km,
-      start: v.serviceDate,
-      end: v.serviceDate,
+      notes,
+      category,
+      cost,
+      km,
+      start: at,
+      end: at,
+      reset,
+      recordedBy: userId,
+      blockId: block?.id,
+      workshop: String(p.workshop ?? '')
+        .trim()
+        .slice(0, 100),
+    };
+    s.maintenance.push(entry);
+    return entry;
+  }
+  if (action === 'cancelBlock') {
+    requireRole(staff);
+    const block = s.maintenance.find((m) => m.id === p.id && !m.completed);
+    if (!block) throw Error('This appointment is no longer open.');
+    const reason = String(p.reason ?? '').trim();
+    if (!reason || reason.length > 250)
+      throw Error('Enter a cancellation reason of up to 250 characters.');
+    Object.assign(block, {
+      completed: true,
+      cancelledAt: new Date().toISOString(),
+      cancelledBy: userId,
+      reason,
     });
-    return v;
+    return block;
   }
   if (action === 'block') {
     requireRole(staff);
     const v = vehicle();
     dates(p.start, p.end);
+    if (Date.parse(p.end) <= Date.now())
+      throw Error('The maintenance window must end in the future.');
+    if (
+      s.maintenance.some(
+        (m) => m.vehicleId === v.id && !m.completed && overlaps(p.start, p.end, m.start, m.end),
+      )
+    )
+      throw Error('This window overlaps another maintenance block.');
     if (
       s.bookings.some(
         (b) =>
@@ -347,7 +419,10 @@ export function mutate(s: State, action: string, p: any, role: Role, userId: str
       vehicleId: v.id,
       start: p.start,
       end: p.end,
-      notes: String(p.notes || 'Maintenance'),
+      recordedBy: userId,
+      notes: String(p.notes || 'Maintenance')
+        .trim()
+        .slice(0, 1000),
       completed: false,
     });
     return v;
@@ -368,6 +443,11 @@ export function mutate(s: State, action: string, p: any, role: Role, userId: str
       Object.assign(v, { name: String(p.name), rate, type: p.type, active: !!p.active });
       return v;
     }
+    const plate = String(p.plate ?? '')
+      .trim()
+      .toUpperCase();
+    if (!plate || s.vehicles.some((v) => v.plate.toUpperCase() === plate))
+      throw Error('Enter a unique registration plate.');
     const v = {
       ...s.vehicles[0],
       id: crypto.randomUUID(),
@@ -375,11 +455,11 @@ export function mutate(s: State, action: string, p: any, role: Role, userId: str
       ...VehicleFactory.category(p.type),
       rate,
       type: p.type,
-      plate: String(p.plate || 'NEW'),
+      plate,
       km: 0,
       serviceKm: 0,
       serviceDate: new Date().toISOString(),
-      active: true,
+      active: !!p.active,
     };
     s.vehicles.push(v);
     return v;
@@ -421,7 +501,12 @@ export function mutate(s: State, action: string, p: any, role: Role, userId: str
   if (action === 'deposit') {
     requireRole(staff);
     const b = s.bookings.find((b) => b.id === p.id);
-    if (!b || b.status !== 'completed' || !['refunded', 'withheld'].includes(p.status))
+    if (
+      !b ||
+      b.status !== 'completed' ||
+      b.deposit !== 'refund_pending' ||
+      !['refunded', 'withheld'].includes(p.status)
+    )
       throw Error('Complete the rental before settling the deposit.');
     b.deposit = p.status;
     return b;

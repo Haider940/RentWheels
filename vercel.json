@@ -1,0 +1,25 @@
+{
+  "framework": null,
+  "buildCommand": "npm run showcase -w apps/web",
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; connect-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'"
+        }
+      ]
+    }
+  ],
+  "installCommand": "npm ci --include=dev",
+  "outputDirectory": "apps/web/showcase"
+}

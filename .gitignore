@@ -6,3 +6,10 @@ apps/api/data/
 *.log
 test-results/
 playwright-report/
+
+apps/web/showcase/
+.vercel/
+
+.env.*
+!.env.example
+RentWheels-logins.txt

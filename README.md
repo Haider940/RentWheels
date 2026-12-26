@@ -24,3 +24,7 @@ Browser tests start isolated test servers and data. Chromium must be installed; 
 - [Validation results](docs/VALIDATION.md)
 
 Supabase integration requires your own configured project; see the guide. Payments are simulations and reminders are in-app. No credentials belong in Git.
+
+## Public Vercel demo
+
+Import the repository root using the Other framework preset. The root vercel.json builds the showcase with npm ci and npm run showcase -w apps/web. No Supabase environment variables are required. All roles use simulated records in session storage for the current tab. Use Reset demo data in the footer to start over. The NestJS API and the private Supabase project are separate from this deployment.

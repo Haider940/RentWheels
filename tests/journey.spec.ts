@@ -24,6 +24,24 @@ test('customer booking, admin pickup/return, reports and mobile browsing', async
   await page.getByRole('button', { name: 'Save record' }).click();
   await expect(page.getByText('completed', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Refund deposit' }).click();
+  await page.getByRole('button', { name: 'Revenue', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Return ledger' })).toBeVisible();
+  await expect(page.locator('.ledger tbody tr')).toHaveCount(1);
+  await page.getByLabel('From', { exact: true }).fill('2099-01-01');
+  await expect(page.getByText('No completed returns')).toBeVisible();
+  await page.getByRole('button', { name: 'Reset', exact: true }).click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export CSV' }).click();
+  expect((await download).suggestedFilename()).toContain('simulated-revenue');
+  await page.reload();
+  await page.getByLabel('Demo role').selectOption('admin');
+  await page.getByRole('button', { name: 'Revenue', exact: true }).click();
+  await expect(page.locator('.ledger tbody tr')).toHaveCount(1);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  ).toBeTruthy();
+  await page.setViewportSize({ width: 1366, height: 850 });
   await page.getByRole('button', { name: 'Reports', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Vehicle performance' })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Toyota Fortuner', exact: true })).toBeVisible();
@@ -34,17 +52,18 @@ test('customer booking, admin pickup/return, reports and mobile browsing', async
   await page.getByLabel('Demo role').selectOption('customer');
   await expect(page.getByRole('heading', { name: 'Find your perfect drive.' })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.screenshot({ path: 'docs/mobile-preview.png', fullPage: true });
+  await page.screenshot({ path: 'test-results/mobile-preview.png', fullPage: true });
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   ).toBeTruthy();
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.screenshot({ path: 'docs/desktop-preview.png', fullPage: true });
+  await page.screenshot({ path: 'test-results/desktop-preview.png', fullPage: true });
   expect(errors).toEqual([]);
 });
 test('concurrent booking attempts have one winner and server enforces roles', async ({
   request,
 }) => {
+  test.skip(!!process.env.TEST_SHOWCASE, 'No remote API in showcase');
   const start = new Date(Date.now() + 10 * 86400000).toISOString(),
     end = new Date(Date.now() + 12 * 86400000).toISOString();
   const payload = {
@@ -86,6 +105,10 @@ test('fleet maintenance blocks availability and admin pricing changes new quotes
   await page.getByLabel('Demo role').selectOption('fleet_manager');
   await page.getByRole('button', { name: 'Fleet & maintenance' }).click();
   await card.getByRole('button', { name: 'Log service' }).click();
+  await page.getByLabel('Appointment to close').selectOption({ index: 1 });
+  await page.getByLabel('Service type').selectOption('Brakes');
+  await expect(page.getByLabel('Reset routine service interval')).not.toBeChecked();
+  await page.getByLabel('Cost (PKR)').fill('3500');
   await page.getByLabel('Service performed').fill('Brake inspection complete');
   await page.getByRole('button', { name: 'Save record' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -94,6 +117,13 @@ test('fleet maintenance blocks availability and admin pricing changes new quotes
   await page.getByLabel('Driver per day (PKR)').fill('3000');
   await page.getByRole('button', { name: 'Save policies' }).click();
   await expect(page.getByLabel('Driver per day (PKR)')).toHaveValue('3000');
+  if (process.env.TEST_SHOWCASE) {
+    await page.reload();
+    await page.getByLabel('Demo role').selectOption('admin');
+    await page.getByRole('button', { name: 'Pricing & team' }).click();
+    await expect(page.getByLabel('Driver per day (PKR)')).toHaveValue('3000');
+    return;
+  }
   const q = await request.post('/api/quote', {
     data: {
       vehicleId: 'v3',
@@ -104,5 +134,32 @@ test('fleet maintenance blocks availability and admin pricing changes new quotes
     },
   });
   expect((await q.json()).driver).toBe(3000);
-  await page.screenshot({ path: 'docs/admin-preview.png', fullPage: true });
+  await page.screenshot({ path: 'test-results/admin-preview.png', fullPage: true });
+});
+
+test('fleet cancellation preserves history and the service dialog fits mobile', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByLabel('Demo role').selectOption('fleet_manager');
+  await expect(page.getByRole('button', { name: 'Revenue', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Fleet & maintenance' }).click();
+  const card = page.locator('.fleet-card').filter({ hasText: 'Toyota Corolla Altis' });
+  await page.getByLabel('Search fleet').fill('Corolla');
+  await expect(card).toBeVisible();
+  await card.getByText('Schedule block').click();
+  await page.getByLabel('Condition / maintenance notes').fill('Workshop check');
+  await page.getByText('Save record').click();
+  await card.getByText('Cancel block').click();
+  await page.getByLabel('Cancellation reason').fill('Workshop closed');
+  await page.getByText('Confirm cancellation').click();
+  await expect(page.getByText(/Cancelled: Workshop closed/)).toBeVisible();
+  await card.getByText('Log service').click();
+  await page.setViewportSize({ width: 375, height: 812 });
+  const modal = page.getByRole('dialog');
+  await expect(modal).toBeVisible();
+  expect(await modal.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBeTruthy();
+  await expect(modal.getByLabel('Appointment to close')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(modal).toHaveCount(0);
 });

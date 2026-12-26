@@ -9,6 +9,8 @@ import { BookingFacade } from './facade.js';
 import { seed, available, due, quote, type State, type Role } from './domain.js';
 const mode = process.env.APP_MODE || 'demo';
 if (!['demo', 'supabase'].includes(mode)) throw Error('APP_MODE must be demo or supabase');
+if (process.env.NODE_ENV === 'production' && mode !== 'supabase')
+  throw Error('Demo identities cannot run in production.');
 const db =
   mode === 'supabase'
     ? createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
@@ -185,6 +187,12 @@ class AppController {
             .single();
           if (data?.role !== 'driver') throw Error('Invalid driver.');
         }
+        if (
+          body.action === 'service' &&
+          typeof body.payload.reset !== 'undefined' &&
+          !['yes', 'no', true, false].includes(body.payload.reset)
+        )
+          throw Error('Invalid service interval option.');
         const result = new BookingFacade().execute(local, body.action, body.payload, u.role, u.id);
         await save();
         return { ok: true, result };
@@ -210,9 +218,15 @@ class AppController {
 @Module({ controllers: [AppController] })
 class AppModule {}
 const app = await NestFactory.create(AppModule);
+app.getHttpAdapter().getInstance().disable('x-powered-by');
+app.use((_req: unknown, res: any, next: () => void) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  next();
+});
 app.enableCors({
   origin: process.env.WEB_ORIGIN || 'http://localhost:5173',
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Demo-Role'],
 });
 await load();
-await app.listen(Number(process.env.PORT || 3001), '0.0.0.0');
+await app.listen(Number(process.env.PORT || 3001), '127.0.0.1');
