@@ -81,8 +81,7 @@ function App() {
     [reportStart, setReportStart] = useState(''),
     [reportEnd, setReportEnd] = useState('');
   async function request(path: string, body?: any) {
-    if (PUBLIC_SIMULATION)
-      return demoRequest(path, body, role as import('../../api/src/domain.js').Role);
+    if (PUBLIC_SIMULATION) return demoRequest(path, body);
     const r = await fetch('/api/' + path, {
       method: body ? 'POST' : 'GET',
       headers: {
@@ -240,6 +239,7 @@ function App() {
     };
   }, [session, mode, page, busy, editor, selected, start, end, role]);
   function navigate(p: string) {
+    if (PUBLIC_SIMULATION && !['discover', 'bookings'].includes(p)) return;
     if (mode === 'supabase' && !session && p !== 'discover') {
       setAuth(true);
       return;
@@ -321,7 +321,7 @@ function App() {
           ))}
         </nav>
         <div className="header-actions">
-          {mode === 'demo' ? (
+          {PUBLIC_SIMULATION ? null : mode === 'demo' ? (
             <label className="role-select">
               <Users size={14} />
               <select
@@ -1298,8 +1298,7 @@ function App() {
             <button
               className="text-button"
               onClick={() => {
-                if (window.confirm('Clear bookings, service records and prices in this demo tab?'))
-                  resetDemo();
+                if (window.confirm('Clear your demo bookings in this tab?')) resetDemo();
               }}
             >
               Reset demo data

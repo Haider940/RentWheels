@@ -63,7 +63,6 @@ test('customer booking, admin pickup/return, reports and mobile browsing', async
 test('concurrent booking attempts have one winner and server enforces roles', async ({
   request,
 }) => {
-  test.skip(!!process.env.TEST_SHOWCASE, 'No remote API in showcase');
   const start = new Date(Date.now() + 10 * 86400000).toISOString(),
     end = new Date(Date.now() + 12 * 86400000).toISOString();
   const payload = {
@@ -117,13 +116,6 @@ test('fleet maintenance blocks availability and admin pricing changes new quotes
   await page.getByLabel('Driver per day (PKR)').fill('3000');
   await page.getByRole('button', { name: 'Save policies' }).click();
   await expect(page.getByLabel('Driver per day (PKR)')).toHaveValue('3000');
-  if (process.env.TEST_SHOWCASE) {
-    await page.reload();
-    await page.getByLabel('Demo role').selectOption('admin');
-    await page.getByRole('button', { name: 'Pricing & team' }).click();
-    await expect(page.getByLabel('Driver per day (PKR)')).toHaveValue('3000');
-    return;
-  }
   const q = await request.post('/api/quote', {
     data: {
       vehicleId: 'v3',

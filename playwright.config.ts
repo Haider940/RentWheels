@@ -3,6 +3,7 @@ import { defineConfig } from '@playwright/test';
 import { existsSync } from 'node:fs';
 export default defineConfig({
   testDir: 'tests',
+  testMatch: process.env.TEST_SHOWCASE ? '**/customer.spec.ts' : '**/journey.spec.ts',
   workers: 1,
   use: {
     baseURL: 'http://127.0.0.1:5174',

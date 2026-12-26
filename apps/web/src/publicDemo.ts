@@ -1,12 +1,4 @@
-import {
-  available,
-  due,
-  mutate,
-  quote,
-  seed,
-  type State,
-  type Role,
-} from '../../api/src/domain.js';
+import { available, due, mutate, quote, seed, type State } from '../../api/src/domain.js';
 
 const key = 'rentwheels-demo-v1';
 function load(): State {
@@ -16,9 +8,10 @@ function load(): State {
   sessionStorage.setItem(key, JSON.stringify(state));
   return state;
 }
-export function demoRequest(path: string, body: any, role: Role) {
+export function demoRequest(path: string, body: any) {
   const s = load();
-  const id = 'demo-' + role;
+  const role = 'customer';
+  const id = 'demo-customer';
   const { pathname, searchParams } = new URL('/' + path, location.origin);
   switch (pathname) {
     case '/catalog': {
@@ -37,31 +30,18 @@ export function demoRequest(path: string, body: any, role: Role) {
       };
     }
     case '/workspace': {
-      const staff = role === 'admin' || role === 'fleet_manager';
-      const bookings = s.bookings.filter(
-        (b) => staff || (role === 'driver' ? b.driverId === id : b.userId === id),
-      );
+      const bookings = s.bookings.filter((b) => b.userId === id);
       return {
         mode: 'demo',
         role,
         userId: id,
-        vehicles: s.vehicles,
+        vehicles: s.vehicles.filter((v) => v.active || bookings.some((b) => b.vehicleId === v.id)),
         policies: s.policies,
         users: [],
-        drivers: role === 'admin' ? [{ id: 'demo-driver', name: 'Ali Raza', role: 'driver' }] : [],
-        maintenance: staff ? s.maintenance : [],
+        drivers: [],
+        maintenance: [],
         notifications: s.notifications.filter((n) => n.userId === id),
-        bookings:
-          role === 'driver'
-            ? bookings.map(({ id, vehicleId, start, end, status }) => ({
-                id,
-                vehicleId,
-                start,
-                end,
-                status,
-                driver: true,
-              }))
-            : bookings,
+        bookings,
         reminders: bookings
           .filter(
             (b) =>
@@ -78,6 +58,7 @@ export function demoRequest(path: string, body: any, role: Role) {
       return quote(s, v, body.start, body.end, !!body.driver, body.extras || []);
     }
     case '/action': {
+      if (!['book', 'cancel'].includes(body.action)) throw Error('Customer bookings only.');
       const result = mutate(s, body.action, body.payload, role, id);
       sessionStorage.setItem(key, JSON.stringify(s));
       return { ok: true, result };

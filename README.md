@@ -27,4 +27,4 @@ Supabase integration requires your own configured project; see the guide. Paymen
 
 ## Public Vercel demo
 
-Import the repository root using the Other framework preset. The root vercel.json builds the showcase with npm ci and npm run showcase -w apps/web. No Supabase environment variables are required. All roles use simulated records in session storage for the current tab. Use Reset demo data in the footer to start over. The NestJS API and the private Supabase project are separate from this deployment.
+Import the repository root using the Other framework preset. The root vercel.json builds the showcase with npm ci and npm run showcase -w apps/web. No Supabase environment variables are required. Visitors can only browse, book and cancel as customers. The demo stores simulated records in session storage for the current tab. Use Reset demo data in the footer to start over. The NestJS API and the private Supabase project are separate from this deployment.
