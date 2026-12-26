@@ -76,6 +76,17 @@ label {
   font-size: 12px;
   color: #bbbdb5;
 }
+.password-mismatch,
+.password-match {
+  font-size: 11px;
+  margin-top: -4px;
+}
+.password-mismatch {
+  color: #f1bba6;
+}
+.password-match {
+  color: #b7d18d;
+}
 select {
   cursor: pointer;
 }
@@ -710,6 +721,18 @@ footer > div:not(:first-child) {
 footer span {
   font-size: 11px;
 }
+footer .threads-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  color: var(--gold);
+  font-size: 11px;
+  transition: color 0.2s;
+}
+footer .threads-link:hover {
+  color: #f0d9a6;
+}
 footer small {
   font-size: 9px;
   color: #7b856f;
@@ -848,6 +871,24 @@ footer small {
 .empty p {
   font-size: 13px;
   line-height: 1.7;
+}
+.booking-search {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+.booking-search label {
+  width: min(420px, 100%);
+}
+.booking-search label > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.booking-search input {
+  padding-left: 14px;
 }
 .booking-list {
   display: flex;
@@ -1458,6 +1499,10 @@ th {
   }
   .stat strong {
     font-size: 21px;
+  }
+  .booking-search {
+    align-items: flex-start;
+    flex-direction: column;
   }
   .toolbar {
     flex-wrap: wrap;

@@ -24,6 +24,7 @@ import {
   Plus,
   Settings,
   Wallet,
+  AtSign,
 } from 'lucide-react';
 import './style.css';
 const env = (import.meta as any).env;
@@ -58,6 +59,7 @@ function App() {
     [end, setEnd] = useState(initialDate(4)),
     [type, setType] = useState('All vehicles'),
     [search, setSearch] = useState(''),
+    [bookingSearch, setBookingSearch] = useState(''),
     [maxPrice, setMaxPrice] = useState(''),
     [selected, setSelected] = useState<any>(null),
     [quote, setQuote] = useState<any>(null),
@@ -70,6 +72,8 @@ function App() {
     [session, setSession] = useState<any>(null),
     [auth, setAuth] = useState(false),
     [signup, setSignup] = useState(false),
+    [password, setPassword] = useState(''),
+    [confirmPassword, setConfirmPassword] = useState(''),
     [mobile, setMobile] = useState(false),
     [editor, setEditor] = useState<any>(null),
     [reportStart, setReportStart] = useState(''),
@@ -162,6 +166,25 @@ function App() {
   const vehicles = workspace?.vehicles || catalog,
     bookings = workspace?.bookings || [];
   const vehicle = (id: string) => vehicles.find((v: any) => v.id === id);
+  const bookingQuery = bookingSearch.trim().toLowerCase();
+  const filteredBookings = bookings.filter((b: any) => {
+    if (!bookingQuery) return true;
+    const vehicleName = vehicle(b.vehicleId)?.name || '';
+    const searchable = [
+      vehicleName,
+      b.id,
+      b.status,
+      b.payment,
+      b.driver ? 'with driver' : 'self drive',
+      b.deposit,
+      date(b.start),
+      date(b.end),
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    return searchable.includes(bookingQuery);
+  });
   function navigate(p: string) {
     setPage(p);
     setMobile(false);
@@ -653,8 +676,34 @@ function App() {
                       label="Explore cars"
                     />
                   ) : (
-                    <div className="booking-list">
-                      {[...bookings].reverse().map((b: any) => (
+                    <>
+                      <div className="booking-search">
+                        <label>
+                          <span><Search size={15} /> Search bookings</span>
+                          <input
+                            type="search"
+                            value={bookingSearch}
+                            onChange={(e) => setBookingSearch(e.target.value)}
+                            placeholder="Search car, status, reference, payment…"
+                            aria-label="Search bookings"
+                          />
+                        </label>
+                        {bookingSearch && (
+                          <small className="muted">
+                            {filteredBookings.length} result{filteredBookings.length === 1 ? '' : 's'}
+                          </small>
+                        )}
+                      </div>
+                      {filteredBookings.length === 0 ? (
+                        <Empty
+                          title="No matching bookings"
+                          text="Try a different vehicle name, booking status, or reference."
+                          action={() => setBookingSearch('')}
+                          label="Clear search"
+                        />
+                      ) : (
+                        <div className="booking-list">
+                          {[...filteredBookings].reverse().map((b: any) => (
                         <article className="booking-card" key={b.id}>
                           <Photo vehicle={vehicle(b.vehicleId)} />
                           <div className="booking-main">
@@ -765,6 +814,8 @@ function App() {
                   )}
                 </>
               )}
+            </>
+            )}
               {page === 'fleet' && staff && (
                 <>
                   <div className="toolbar">
@@ -1080,6 +1131,16 @@ function App() {
           <small>Single-operator rental experience</small>
         </div>
         <div>
+          <a
+            className="threads-link"
+            href="https://www.threads.net/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <AtSign size={15} aria-hidden="true" />
+            Threads
+            <ArrowUpRight size={13} aria-hidden="true" />
+          </a>
           <span>Drive your story.</span>
           <small>© {new Date().getFullYear()} RentWheels · Semester project</small>
         </div>
@@ -1209,12 +1270,21 @@ function App() {
       {auth && (
         <Modal
           title={signup ? 'Your journey starts here.' : 'Welcome back.'}
-          close={() => setAuth(false)}
+          close={() => {
+            setAuth(false);
+            setPassword('');
+            setConfirmPassword('');
+            setSignup(false);
+          }}
         >
           <form
             className="form-grid single"
             onSubmit={async (e) => {
               const p = formValues(e);
+              if (signup && String(p.password) !== String(p.confirm_password)) {
+                setError('Passwords do not match. Please re-enter your password.');
+                return;
+              }
               if (!supabase) {
                 setError('Configure the browser Supabase variables before signing in.');
                 return;
@@ -1224,7 +1294,7 @@ function App() {
                 ? await supabase.auth.signUp({
                     email: String(p.email),
                     password: String(p.password),
-                    options: { data: { name: p.name } },
+                    options: { data: { name: p.name, username: p.username } },
                   })
                 : await supabase.auth.signInWithPassword({
                     email: String(p.email),
@@ -1234,6 +1304,8 @@ function App() {
               if (error) setError(error.message);
               else {
                 setAuth(false);
+                setPassword('');
+                setConfirmPassword('');
                 setNotice(
                   signup
                     ? 'Account created. Check your email if confirmation is enabled.'
@@ -1243,10 +1315,16 @@ function App() {
             }}
           >
             {signup && (
-              <label>
-                Full name
-                <input name="name" autoComplete="name" required />
-              </label>
+              <>
+                <label>
+                  Full name
+                  <input name="name" autoComplete="name" required />
+                </label>
+                <label>
+                  User name
+                  <input name="username" autoComplete="username" required />
+                </label>
+              </>
             )}
             <label>
               Email
@@ -1258,14 +1336,46 @@ function App() {
                 name="password"
                 type="password"
                 minLength={8}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
                 autoComplete={signup ? 'new-password' : 'current-password'}
                 required
               />
             </label>
+            {signup && (
+              <label>
+                Confirm password
+                <input
+                  name="confirm_password"
+                  type="password"
+                  minLength={8}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  autoComplete="new-password"
+                  aria-invalid={confirmPassword.length > 0 && password !== confirmPassword}
+                  required
+                />
+                {confirmPassword.length > 0 && password !== confirmPassword && (
+                  <small className="password-mismatch">Passwords do not match</small>
+                )}
+                {confirmPassword.length > 0 && password === confirmPassword && (
+                  <small className="password-match">Passwords match</small>
+                )}
+              </label>
+            )}
             <button className="button" disabled={busy}>
               {signup ? 'Create account' : 'Sign in'} <ArrowRight size={17} />
             </button>
-            <button className="text-button" type="button" onClick={() => setSignup(!signup)}>
+            <button
+              className="text-button"
+              type="button"
+              onClick={() => {
+                setSignup(!signup);
+                setPassword('');
+                setConfirmPassword('');
+                setError('');
+              }}
+            >
               {signup ? 'Already a member? Sign in' : 'New to RentWheels? Create account'}
             </button>
           </form>
