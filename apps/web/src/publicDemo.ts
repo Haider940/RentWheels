@@ -1,17 +1,19 @@
 import { available, due, mutate, quote, seed, type State } from '../../api/src/domain.js';
 
-const key = 'rentwheels-demo-v1';
-function load(): State {
+const storageKey = (id: string) => 'rentwheels-customer-v2:' + id;
+function load(key: string): State {
   const saved = sessionStorage.getItem(key);
   if (saved) return JSON.parse(saved);
   const state = seed();
   sessionStorage.setItem(key, JSON.stringify(state));
   return state;
 }
-export function demoRequest(path: string, body: any) {
-  const s = load();
+export function demoRequest(path: string, body: any, id: string) {
+  if (!id) throw Error('Sign in to continue.');
+  const key = storageKey(id);
+  const s = load(key);
   const role = 'customer';
-  const id = 'demo-customer';
+
   const { pathname, searchParams } = new URL('/' + path, location.origin);
   switch (pathname) {
     case '/catalog': {
@@ -67,7 +69,7 @@ export function demoRequest(path: string, body: any) {
       throw Error('Unavailable in the public simulation.');
   }
 }
-export function resetDemo() {
-  sessionStorage.removeItem(key);
+export function resetDemo(id: string) {
+  sessionStorage.removeItem(storageKey(id));
   location.reload();
 }

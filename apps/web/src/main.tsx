@@ -51,7 +51,7 @@ const initialDate = (offset: number) => {
   d.setHours(10, 0, 0, 0);
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 };
-function App() {
+function App({ customerId, logout }: { customerId?: string; logout?: () => void }) {
   const [mode, setMode] = useState(''),
     [role, setRole] = useState('customer'),
     [page, setPage] = useState('discover'),
@@ -81,7 +81,7 @@ function App() {
     [reportStart, setReportStart] = useState(''),
     [reportEnd, setReportEnd] = useState('');
   async function request(path: string, body?: any) {
-    if (PUBLIC_SIMULATION) return demoRequest(path, body);
+    if (PUBLIC_SIMULATION) return demoRequest(path, body, customerId!);
     const r = await fetch('/api/' + path, {
       method: body ? 'POST' : 'GET',
       headers: {
@@ -321,7 +321,11 @@ function App() {
           ))}
         </nav>
         <div className="header-actions">
-          {PUBLIC_SIMULATION ? null : mode === 'demo' ? (
+          {PUBLIC_SIMULATION ? (
+            <button className="icon-btn" title="Sign out" aria-label="Sign out" onClick={logout}>
+              <LogOut size={18} />
+            </button>
+          ) : mode === 'demo' ? (
             <label className="role-select">
               <Users size={14} />
               <select
@@ -1298,7 +1302,7 @@ function App() {
             <button
               className="text-button"
               onClick={() => {
-                if (window.confirm('Clear your demo bookings in this tab?')) resetDemo();
+                if (window.confirm('Clear your demo bookings in this tab?')) resetDemo(customerId!);
               }}
             >
               Reset demo data
@@ -1846,7 +1850,17 @@ function reportRows(bookings: any[], vehicles: any[], start: string, end: string
     };
   });
 }
-createRoot(document.getElementById('root')!).render(<App />);
+const root = createRoot(document.getElementById('root')!);
+if (PUBLIC_SIMULATION) {
+  const CustomerGate = React.lazy(() => import('./CustomerGate'));
+  root.render(
+    <React.Suspense fallback={<main className="gate">Loading RentWheels…</main>}>
+      <CustomerGate>
+        {(customerId, logout) => <App key={customerId} customerId={customerId} logout={logout} />}
+      </CustomerGate>
+    </React.Suspense>,
+  );
+} else root.render(<App />);
 
 function serviceStatus(v: any, history: any[], bookings: any[]) {
   const now = Date.now(),

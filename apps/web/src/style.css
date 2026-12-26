@@ -1826,3 +1826,79 @@ a:focus-visible {
     flex-wrap: wrap;
   }
 }
+
+.gate {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  align-items: center;
+  padding: clamp(18px, 7vw, 120px);
+  background:
+    linear-gradient(90deg, #090c09e6, #090c0955),
+    url('/images/hero.png') center/cover;
+}
+.gate-card {
+  width: min(100%, 435px);
+  min-width: 0;
+  padding: clamp(22px, 4vw, 42px);
+  border: 1px solid #444b3a;
+  border-radius: 14px;
+  background: #151914fa;
+  box-shadow: 0 18px 60px #0005;
+}
+.gate-card h1 {
+  font-size: clamp(26px, 4vw, 35px);
+  letter-spacing: -1px;
+  line-height: 1.2;
+  font-weight: 500;
+  margin: 32px 0 10px;
+}
+.gate-card p,
+.gate-card small {
+  color: #bfc3b9;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.gate-card form {
+  display: grid;
+  gap: 17px;
+  margin: 24px 0 14px;
+}
+.gate-card input {
+  height: 46px;
+}
+.gate-secret {
+  position: relative;
+}
+.gate-secret input {
+  padding-right: 46px;
+}
+.gate-secret button {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  color: var(--gold);
+}
+.gate-card .button {
+  justify-content: center;
+}
+.gate-card small {
+  display: block;
+  border-top: 1px solid #373e33;
+  padding-top: 17px;
+  margin-top: 22px;
+  font-size: 12px;
+}
+@media (max-width: 550px) {
+  .gate {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+  .gate-card input {
+    font-size: 16px;
+  }
+}
