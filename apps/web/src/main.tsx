@@ -26,6 +26,7 @@ import {
   Wallet,
   AtSign,
 } from 'lucide-react';
+import { Feedback, VehicleDetails } from './CustomerFeatures';
 import './style.css';
 import { demoRequest, resetDemo } from './publicDemo';
 declare const PUBLIC_SIMULATION: boolean;
@@ -51,7 +52,15 @@ const initialDate = (offset: number) => {
   d.setHours(10, 0, 0, 0);
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 };
-function App({ customerId, logout }: { customerId?: string; logout?: () => void }) {
+function App({
+  customerId,
+  logout,
+  client,
+}: {
+  customerId?: string;
+  logout?: () => void;
+  client?: import('@supabase/supabase-js').SupabaseClient;
+}) {
   const [mode, setMode] = useState(''),
     [role, setRole] = useState('customer'),
     [page, setPage] = useState('discover'),
@@ -81,7 +90,7 @@ function App({ customerId, logout }: { customerId?: string; logout?: () => void 
     [reportStart, setReportStart] = useState(''),
     [reportEnd, setReportEnd] = useState('');
   async function request(path: string, body?: any) {
-    if (PUBLIC_SIMULATION) return demoRequest(path, body, customerId!);
+    if (PUBLIC_SIMULATION) return demoRequest(path, body, customerId!, client!);
     const r = await fetch('/api/' + path, {
       method: body ? 'POST' : 'GET',
       headers: {
@@ -239,7 +248,7 @@ function App({ customerId, logout }: { customerId?: string; logout?: () => void 
     };
   }, [session, mode, page, busy, editor, selected, start, end, role]);
   function navigate(p: string) {
-    if (PUBLIC_SIMULATION && !['discover', 'bookings'].includes(p)) return;
+    if (PUBLIC_SIMULATION && !['discover', 'bookings', 'feedback'].includes(p)) return;
     if (mode === 'supabase' && !session && p !== 'discover') {
       setAuth(true);
       return;
@@ -267,6 +276,7 @@ function App({ customerId, logout }: { customerId?: string; logout?: () => void 
       ? [
           ['discover', 'Discover'],
           ['bookings', 'My bookings'],
+          ['feedback', 'Reviews & wishlist'],
         ]
       : role === 'driver'
         ? [
@@ -281,6 +291,7 @@ function App({ customerId, logout }: { customerId?: string; logout?: () => void 
               ? [
                   ['revenue', 'Revenue'],
                   ['reports', 'Reports'],
+                  ['feedback', 'Feedback'],
                   ['settings', 'Pricing & team'],
                 ]
               : []),
@@ -544,7 +555,9 @@ function App({ customerId, logout }: { customerId?: string; logout?: () => void 
                   <div className="car-info">
                     <div className="car-title">
                       <div>
-                        <small>{v.type} COLLECTION</small>
+                        <small>
+                          {v.year} {v.type} COLLECTION
+                        </small>
                         <h3>{v.name}</h3>
                       </div>
                       <span className="rating">
@@ -562,9 +575,10 @@ function App({ customerId, logout }: { customerId?: string; logout?: () => void 
                       </span>
                       <span>
                         <CarFront size={15} />
-                        Petrol
+                        {v.fuel || 'Petrol'}
                       </span>
                     </div>
+                    {v.description && <p className="car-description">{v.description}</p>}
                     <div className="car-bottom">
                       <div>
                         <strong>{money(v.rate)}</strong>
@@ -589,8 +603,8 @@ function App({ customerId, logout }: { customerId?: string; logout?: () => void 
               />
             )}
             <p className="image-note">
-              Vehicle images are AI-generated illustrations; ratings are demo content. Confirm the
-              exact vehicle with the operator.
+              Some images are illustrations. Ratings are demo content. Confirm the exact vehicle
+              with the operator.
             </p>
           </main>
           <section className="journey-banner">
@@ -620,21 +634,25 @@ function App({ customerId, logout }: { customerId?: string; logout?: () => void 
             <div>
               <div className="eyebrow">YOUR RENTWHEELS WORKSPACE · {role.replace('_', ' ')}</div>
               <h2>
-                {page === 'dashboard'
-                  ? 'Every journey, in view.'
-                  : page === 'bookings'
-                    ? role === 'customer'
-                      ? 'Your journeys.'
-                      : role === 'driver'
-                        ? 'Your assignments.'
-                        : 'Booking operations.'
-                    : page === 'fleet'
-                      ? 'A fleet in fine form.'
-                      : page === 'revenue'
-                        ? 'Revenue'
-                        : page === 'reports'
-                          ? 'Performance, made clear.'
-                          : 'The details that drive it.'}
+                {page === 'feedback'
+                  ? role === 'admin'
+                    ? 'Customer feedback'
+                    : 'Reviews & wishlist'
+                  : page === 'dashboard'
+                    ? 'Every journey, in view.'
+                    : page === 'bookings'
+                      ? role === 'customer'
+                        ? 'Your journeys.'
+                        : role === 'driver'
+                          ? 'Your assignments.'
+                          : 'Booking operations.'
+                      : page === 'fleet'
+                        ? 'A fleet in fine form.'
+                        : page === 'revenue'
+                          ? 'Revenue'
+                          : page === 'reports'
+                            ? 'Performance, made clear.'
+                            : 'The details that drive it.'}
               </h2>
             </div>
             <span className="workspace-symbol">
@@ -656,6 +674,14 @@ function App({ customerId, logout }: { customerId?: string; logout?: () => void 
             />
           ) : (
             <>
+              {page === 'feedback' && ['customer', 'admin'].includes(role) && (
+                <Feedback
+                  db={PUBLIC_SIMULATION ? client : mode === 'supabase' ? supabase : null}
+                  admin={role === 'admin'}
+                  users={workspace.users}
+                  vehicles={vehicles}
+                />
+              )}
               {page === 'dashboard' && (
                 <>
                   <div className="stats">
@@ -1570,7 +1596,7 @@ function App({ customerId, logout }: { customerId?: string; logout?: () => void 
               : editor.kind === 'cancel'
                 ? 'Cancel this journey?'
                 : editor.kind === 'vehicle'
-                  ? 'Curate your fleet.'
+                  ? 'Vehicle details'
                   : editor.kind === 'block'
                     ? 'Schedule maintenance.'
                     : editor.kind === 'service'
@@ -1597,6 +1623,10 @@ function App({ customerId, logout }: { customerId?: string; logout?: () => void 
               }
               if (editor.kind === 'vehicle') {
                 payload.id = editor.vehicle?.id;
+                if (p.photoPending === 'yes') {
+                  setError('Wait for the photo upload to finish.');
+                  return;
+                }
                 payload.active = p.active === 'on';
               }
               const r = await act(editor.kind, payload);
@@ -1636,6 +1666,10 @@ function App({ customerId, logout }: { customerId?: string; logout?: () => void 
                   Vehicle name
                   <input name="name" required defaultValue={editor.vehicle?.name} />
                 </label>
+                <VehicleDetails
+                  vehicle={editor.vehicle}
+                  db={mode === 'supabase' ? supabase : null}
+                />
                 <label>
                   Category
                   <select name="type" defaultValue={editor.vehicle?.type || 'Sedan'}>
@@ -1722,6 +1756,12 @@ function App({ customerId, logout }: { customerId?: string; logout?: () => void 
   );
 }
 function Photo({ vehicle }: { vehicle: any }) {
+  if (vehicle?.photo)
+    return (
+      <div className="vehicle-photo custom-photo">
+        <img src={vehicle.photo} alt={vehicle.name} />
+      </div>
+    );
   const id = ['v1', 'v2', 'v3', 'v4', 'v5', 'v6'].indexOf(vehicle?.id);
   const i = id >= 0 ? id : ({ SUV: 0, Sedan: 1, Van: 4, Hatchback: 5 } as any)[vehicle?.type] || 0;
   return (
@@ -1856,7 +1896,9 @@ if (PUBLIC_SIMULATION) {
   root.render(
     <React.Suspense fallback={<main className="gate">Loading RentWheels…</main>}>
       <CustomerGate>
-        {(customerId, logout) => <App key={customerId} customerId={customerId} logout={logout} />}
+        {(customerId, logout, client) => (
+          <App client={client} key={customerId} customerId={customerId} logout={logout} />
+        )}
       </CustomerGate>
     </React.Suspense>,
   );

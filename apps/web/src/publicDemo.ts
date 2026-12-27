@@ -8,7 +8,12 @@ function load(key: string): State {
   sessionStorage.setItem(key, JSON.stringify(state));
   return state;
 }
-export function demoRequest(path: string, body: any, id: string) {
+export async function demoRequest(
+  path: string,
+  body: any,
+  id: string,
+  db: import('@supabase/supabase-js').SupabaseClient,
+) {
   if (!id) throw Error('Sign in to continue.');
   const key = storageKey(id);
   const s = load(key);
@@ -17,6 +22,19 @@ export function demoRequest(path: string, body: any, id: string) {
   const { pathname, searchParams } = new URL('/' + path, location.origin);
   switch (pathname) {
     case '/catalog': {
+      const { data, error } = await db.rpc('customer_fleet');
+      if (error || !Array.isArray(data))
+        throw Error('Could not load the fleet. Refresh to try again.');
+      const current = load(key);
+      const ids = new Set(data.map((v) => v.id));
+      current.vehicles = [
+        ...data.map((v) => ({ ...v, km: 0, serviceKm: 0, serviceDate: new Date().toISOString() })),
+        ...current.vehicles
+          .filter((v) => !ids.has(v.id) && current.bookings.some((b) => b.vehicleId === v.id))
+          .map((v) => ({ ...v, active: false })),
+      ];
+      s.vehicles = current.vehicles;
+      sessionStorage.setItem(key, JSON.stringify(current));
       const start = searchParams.get('start'),
         end = searchParams.get('end');
       return {

@@ -5,7 +5,7 @@ import { customerAuth as client } from './customerAuth';
 export default function CustomerGate({
   children,
 }: {
-  children: (id: string, logout: () => void) => ReactNode;
+  children: (id: string, logout: () => void, db: typeof client) => ReactNode;
 }) {
   const [id, setId] = useState(''),
     [checking, setChecking] = useState(true),
@@ -68,7 +68,7 @@ export default function CustomerGate({
       setChecking(false);
     }
   }
-  if (!checking && id && id === session?.uid) return children(id, logout);
+  if (!checking && id && id === session?.uid) return children(id, logout, client);
   return (
     <main className="gate">
       <section className="gate-card" aria-label="Customer access">

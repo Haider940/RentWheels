@@ -14,6 +14,10 @@ export type Vehicle = {
   seats: number;
   transmission: string;
   image: string;
+  photo?: string;
+  year?: number;
+  fuel?: string;
+  description?: string;
   plate: string;
   km: number;
   serviceKm: number;
@@ -431,16 +435,55 @@ export function mutate(s: State, action: string, p: any, role: Role, userId: str
     requireRole(role === 'admin');
     const rate = Number(p.rate);
     if (
-      !p.name ||
+      !String(p.name ?? '').trim() ||
+      String(p.name).length > 100 ||
       !['SUV', 'Sedan', 'Van', 'Hatchback'].includes(p.type) ||
       !Number.isFinite(rate) ||
       rate <= 0
     )
       throw Error('Name, vehicle type and positive rate are required.');
+    const prior = p.id ? s.vehicles.find((v) => v.id === p.id) : undefined;
+    const seats = Number(p.seats ?? prior?.seats ?? VehicleFactory.category(p.type).seats);
+    const year = p.year === '' ? undefined : Number(p.year ?? prior?.year ?? 0) || undefined;
+    const transmission = p.transmission ?? prior?.transmission ?? 'Automatic';
+    const fuel = p.fuel ?? prior?.fuel ?? 'Petrol';
+    const description = String(p.description ?? prior?.description ?? '').trim();
+    const photo = String(p.photo ?? prior?.photo ?? '');
+    if (
+      !Number.isInteger(seats) ||
+      seats < 1 ||
+      seats > 30 ||
+      description.length > 600 ||
+      !['Automatic', 'Manual'].includes(transmission) ||
+      !['Petrol', 'Diesel', 'Hybrid', 'Electric', 'CNG'].includes(fuel)
+    )
+      throw Error('Invalid vehicle details.');
+    if (
+      (p.year || year) &&
+      (!year || !Number.isInteger(year) || year < 1950 || year > new Date().getFullYear() + 1)
+    )
+      throw Error('Check the vehicle model year.');
+    if (photo) {
+      const base = process.env.SUPABASE_URL + '/storage/v1/object/public/rentwheels-cars/';
+      const hosted =
+        photo.startsWith(base) && /^[a-f0-9-]{36}\.(jpeg|png|webp)$/.test(photo.slice(base.length));
+      const local =
+        process.env.APP_MODE === 'demo' &&
+        photo.length < 81000 &&
+        /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(photo);
+      if (!hosted && !local) throw Error('Please upload a valid vehicle photo.');
+    }
+    const details = { seats, year, transmission, fuel, description, photo };
     if (p.id) {
       const v = s.vehicles.find((v) => v.id === p.id);
       if (!v) throw Error('Vehicle not found.');
-      Object.assign(v, { name: String(p.name), rate, type: p.type, active: !!p.active });
+      Object.assign(v, {
+        ...details,
+        name: String(p.name).trim(),
+        rate,
+        type: p.type,
+        active: !!p.active,
+      });
       return v;
     }
     const plate = String(p.plate ?? '')
@@ -451,8 +494,8 @@ export function mutate(s: State, action: string, p: any, role: Role, userId: str
     const v = {
       ...s.vehicles[0],
       id: crypto.randomUUID(),
-      name: String(p.name),
-      ...VehicleFactory.category(p.type),
+      name: String(p.name).trim(),
+      ...details,
       rate,
       type: p.type,
       plate,

@@ -1902,3 +1902,123 @@ a:focus-visible {
     font-size: 16px;
   }
 }
+
+.feedback-tabs {
+  margin: 24px 0;
+}
+.feedback-tabs button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+}
+.feedback-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 22px;
+}
+.feedback-columns .panel h3,
+.feedback-history h3 {
+  margin: 0;
+}
+.feedback-history .toolbar {
+  margin: 0 0 16px;
+}
+.feedback-item {
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.feedback-item small,
+.feedback-item summary,
+.stars,
+.feedback-notice {
+  color: var(--gold);
+}
+.feedback-item h4 {
+  margin: 10px 0;
+  font-weight: 500;
+  font-size: 18px;
+}
+.feedback-item p,
+.car-description {
+  white-space: pre-wrap;
+  line-height: 1.55;
+  font-size: 14px;
+  color: #c4c8c0;
+  overflow-wrap: anywhere;
+}
+.feedback-item summary {
+  cursor: pointer;
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+.feedback-item form {
+  max-width: 680px;
+}
+.stars {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.stars button {
+  color: inherit;
+  padding: 5px;
+}
+.vehicle-upload {
+  padding: 16px;
+  border: 1px dashed #656950;
+  border-radius: 10px;
+  min-width: 0;
+}
+.vehicle-upload img {
+  width: 100%;
+  max-height: 200px;
+  object-fit: contain;
+  margin-bottom: 12px;
+}
+.vehicle-upload small {
+  display: block;
+  margin-top: 10px;
+  color: #bbc2b7;
+  line-height: 1.5;
+}
+.vehicle-upload input {
+  max-width: 100%;
+  padding: 10px;
+}
+.custom-photo::before {
+  display: none;
+}
+.custom-photo img {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  object-fit: cover;
+}
+.car-image > .custom-photo {
+  height: 100%;
+  width: 100%;
+}
+@media (max-width: 850px) {
+  .feedback-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .feedback-tabs button {
+    font-size: 12px;
+    padding: 10px;
+  }
+  .stars {
+    gap: 2px;
+  }
+}
+@media (min-width: 801px) and (max-width: 1280px) {
+  header nav {
+    gap: 12px;
+  }
+  header nav button {
+    font-size: 11px;
+  }
+}

@@ -2,6 +2,22 @@ import { test, expect } from '@playwright/test';
 test('public visitors can only browse and manage their own simulated bookings', async ({
   page,
 }) => {
+  await page.route('**/rest/v1/rpc/customer_fleet', (route) =>
+    route.fulfill({
+      json: [
+        {
+          id: 'v1',
+          name: 'Toyota Fortuner',
+          type: 'SUV',
+          seats: 7,
+          active: true,
+          rate: 22000,
+          transmission: 'Automatic',
+          fuel: 'Diesel',
+        },
+      ],
+    }),
+  );
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Customer sign in' })).toBeVisible();
   await expect(page.locator('nav')).toHaveCount(0);
@@ -40,7 +56,11 @@ test('public visitors can only browse and manage their own simulated bookings', 
     page.getByRole('button', { name: 'Book Toyota Fortuner', exact: true }),
   ).toBeVisible();
   await expect(page.getByLabel('Demo role')).toHaveCount(0);
-  await expect(page.locator('nav button')).toHaveText(['Discover', 'My bookings']);
+  await expect(page.locator('nav button')).toHaveText([
+    'Discover',
+    'My bookings',
+    'Reviews & wishlist',
+  ]);
   await page.getByRole('button', { name: 'Book Toyota Fortuner', exact: true }).click();
   await page.getByRole('button', { name: 'Confirm reservation' }).click();
   await expect(page.getByText('confirmed', { exact: true })).toBeVisible();
@@ -51,7 +71,11 @@ test('public visitors can only browse and manage their own simulated bookings', 
   await expect(page.getByText('cancelled', { exact: true })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByLabel('Toggle navigation').click();
-  await expect(page.locator('nav button')).toHaveText(['Discover', 'My bookings']);
+  await expect(page.locator('nav button')).toHaveText([
+    'Discover',
+    'My bookings',
+    'Reviews & wishlist',
+  ]);
   await expect(page.getByLabel('Demo role')).toHaveCount(0);
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByRole('heading', { name: 'Customer sign in' })).toBeVisible();

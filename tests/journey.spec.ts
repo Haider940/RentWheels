@@ -155,3 +155,59 @@ test('fleet cancellation preserves history and the service dialog fits mobile', 
   await page.keyboard.press('Escape');
   await expect(modal).toHaveCount(0);
 });
+
+test('customer feedback and staff replies; admin uploads a vehicle photo and specifications', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Reviews & wishlist' }).click();
+  await page.getByRole('button', { name: '5 stars' }).click();
+  await page.getByLabel('Vehicle or service').fill('Toyota Fortuner');
+  await page.getByLabel('Message', { exact: true }).fill('Excellent pickup');
+  await page.getByText('Send review', { exact: true }).click();
+  await expect(page.getByText('Excellent pickup')).toBeVisible();
+  await page.getByRole('button', { name: 'Wishlist', exact: true }).click();
+  await page.getByLabel('Make and model').fill('Honda City');
+  await page.getByLabel(/What would you like/).fill('Automatic');
+  await page.getByText('Add to wishlist').click();
+  await expect(page.getByRole('heading', { name: 'Honda City' })).toBeVisible();
+  await page.getByRole('button', { name: 'Complaint', exact: true }).click();
+  await page.getByLabel('Subject').fill('Pickup issue');
+  await page.getByLabel('Message', { exact: true }).fill('Please follow up');
+  await page.getByText('Send complaint', { exact: true }).click();
+  await page.getByLabel('Demo role').selectOption('admin');
+  await page.getByRole('button', { name: 'Feedback', exact: true }).click();
+  const entry = page.locator('.feedback-item').filter({ hasText: 'Pickup issue' });
+  await entry.locator('summary').click();
+  await entry.getByLabel('Reply').fill('We are checking');
+  await entry.getByLabel('Status').selectOption('In progress');
+  await entry.getByText('Save response').click();
+  await expect(entry).toContainText('In progress');
+  await page.getByRole('button', { name: 'Fleet & maintenance' }).click();
+  await page.getByText('Add vehicle').click();
+  const modal = page.getByRole('dialog');
+  await modal.getByLabel('Vehicle name').fill('Honda City');
+  await modal
+    .locator('input[type=file]')
+    .setInputFiles({
+      name: 'car.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+        'base64',
+      ),
+    });
+  await expect(modal.getByAltText('Vehicle preview')).toBeVisible();
+  await modal.getByLabel('Model year').fill('2025');
+  await modal.getByLabel('Fuel').selectOption('Hybrid');
+  await modal.getByLabel('Description & features').fill('Leather seats and reversing camera');
+  await modal.getByLabel('Registration plate').fill('DEMO-777');
+  await modal.getByLabel('Daily rate').fill('8200');
+  await modal.getByText('Save record').click();
+  await expect(modal).toHaveCount(0);
+  await page.getByLabel('Demo role').selectOption('customer');
+  await expect(page.getByAltText('Honda City')).toBeVisible();
+  await expect(page.getByText('Leather seats and reversing camera')).toBeVisible();
+  await page.getByRole('button', { name: 'Reviews & wishlist' }).click();
+  await expect(page.getByText('We are checking')).toBeVisible();
+});
